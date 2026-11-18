@@ -23,9 +23,9 @@ Set Theme "tokyonight"
 Set TypingSpeed 55ms
 Set CursorBlink false
 Hide
-Type "source {b}/env.sh && cd {b}/acme-web && python3 {b}/prep.py {prep} && clear && opencode -s {main}"
+Type "source {b}/env.sh && cd {b}/acme-web && python3 {b}/prep.py {prep} && clear && opencode -s {session}"
 Enter
-Sleep 7s
+Sleep {warmup}s
 Show
 """
 
@@ -104,6 +104,18 @@ Enter
 Sleep 4s
 """),
     # A new sidechat left empty goes away, delete one, the session list without them, /sidechats.
+    # Each subagent's model and variant; ctrl+a shows the finished one.
+    "subagents": ("subagents", """
+Sleep 2s
+Down
+Sleep 2.5s
+Screenshot {out}/subagents.png
+Sleep 1s
+Ctrl+A
+Sleep 2.5s
+Ctrl+A
+Sleep 2s
+"""),
     "manage": ("default", """
 Sleep 1.5s
 Ctrl+B
@@ -142,6 +154,9 @@ Sleep 1.5s
 }
 
 for name, (prep, body) in TAPES.items():
-    text = HEADER.format(out=OUT, name=name, prep=prep, b=B, main=plan["main"]) + body.format(out=OUT)
+    session = f"$(cat {B}/subagents.id)" if prep == "subagents" else plan["main"]
+    # The subagents prep waits for its subagents to start before OpenCode launches.
+    warmup = 16 if prep == "subagents" else 7
+    text = HEADER.format(out=OUT, name=name, prep=prep, b=B, session=session, warmup=warmup) + body.format(out=OUT)
     (B / "tapes" / f"{name}.tape").write_text(text)
     print("wrote", name)

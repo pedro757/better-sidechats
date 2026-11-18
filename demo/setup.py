@@ -78,6 +78,28 @@ SCENARIOS = {
         "amount in the smallest currency unit, so I'll pass `cartTotal()` straight through and drop the `/ 100` the "
         "legacy client needed.",
     },
+    # The subagents tape: three subagents, on another model, on a variant, and on the session's model.
+    "Audit the payment webhooks": {
+        "kind": "spawn",
+        "title": "Audit the payment webhooks",
+        "subagents": [
+            {"agent": "explore", "description": "Find the webhook handlers", "prompt": "Find the webhook handlers.", "model": "mock/fast"},
+            {"agent": "general", "description": "Check signature verification", "prompt": "Check signature verification.", "model": "mock/demo#high"},
+            {"agent": "general", "description": "Draft the event mapping", "prompt": "Draft the event mapping."},
+        ],
+        "reply": "Three subagents are on it: one maps the handlers, one checks signature verification and one drafts the new event mapping.",
+    },
+    "Find the webhook handlers": {"reply": "The handlers are in `src/payments/webhooks.ts`."},
+    "Check signature verification": {
+        "kind": "read-slow",
+        "path": "src/payments/webhooks.ts",
+        "reply": "Reading `verifySignature` and its callers.",
+    },
+    "Draft the event mapping": {
+        "kind": "read-slow",
+        "path": "src/payments/client.ts",
+        "reply": "Mapping the legacy events to the new SDK's.",
+    },
     "Add dark mode to the settings page": {"title": "Add dark mode to the settings page", "reply": "Done. The settings page follows the system theme and has a toggle."},
     "Update the README install steps": {"title": "Update the README install steps", "reply": "Done. The README uses pnpm and lists the Node version."},
     "Fix the flaky login test in CI": {"title": "Fix the flaky login test in CI", "reply": "Fixed: the test waited for a fixed 500 ms instead of the redirect."},

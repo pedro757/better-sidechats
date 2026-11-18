@@ -31,6 +31,18 @@ for name in ("data", "state"):
 subprocess.run(["git", "checkout", "--", "."], cwd=B / "acme-web", capture_output=True)
 
 plan = json.loads((B / "plan.json").read_text())
+if sys.argv[1:] == ["subagents"]:
+    # A session whose model starts three subagents; two keep working.
+    out = opencode("api", "post", "/api/session", "--data", json.dumps({
+        "location": {"directory": str(B / "acme-web")},
+        "title": "Audit the payment webhooks",
+        "agent": "build",
+        "model": {"id": "demo", "providerID": "mock"},
+    }))
+    session = json.loads(out.stdout)["data"]["id"]
+    opencode("api", "post", f"/api/session/{session}/prompt", "--data", json.dumps({"text": "Audit the payment webhooks."}))
+    (B / "subagents.id").write_text(session)
+    time.sleep(6)
 if sys.argv[1:] == ["btw"]:
     # The main session is still working when the recording starts.
     opencode("api", "post", f"/api/session/{plan['main']}/prompt", "--data", json.dumps({"text": "Yes, start with the payment client."}))

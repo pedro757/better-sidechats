@@ -41,7 +41,13 @@ cat > "$B/home/config/opencode/opencode.jsonc" <<'EOF'
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": { "baseURL": "http://127.0.0.1:47590/v1", "apiKey": "demo" },
       "models": {
-        "demo": { "name": "Demo model", "capabilities": { "tools": true }, "limit": { "context": 200000, "output": 32000 } }
+        "demo": {
+          "name": "Demo model",
+          "capabilities": { "tools": true },
+          "limit": { "context": 200000, "output": 32000 },
+          "variants": [{ "id": "low" }, { "id": "high" }]
+        },
+        "fast": { "name": "Fast model", "capabilities": { "tools": true }, "limit": { "context": 200000, "output": 32000 } }
       }
     }
   }

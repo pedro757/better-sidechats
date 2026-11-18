@@ -32,6 +32,8 @@ export interface Options {
   readonly label: string
   /** Add the Sidechats tab to the composer (the Subagents / Shell / Terminals menu). */
   readonly composerTab: boolean
+  /** Show each subagent's model and variant in the composer's Subagents tab. */
+  readonly subagentsTab: boolean
   /** Replace /btw: ask in a new sidechat instead of the one-shot answer dialog. */
   readonly replaceBtw: boolean
   /** Open a sidechat right after creating it. */
@@ -51,6 +53,7 @@ export interface Options {
 const defaults: Options = {
   label: "Sidechats",
   composerTab: true,
+  subagentsTab: true,
   replaceBtw: true,
   openOnCreate: true,
   deleteUnused: true,
@@ -86,6 +89,7 @@ export function parseOptions(raw: Readonly<Record<string, unknown>> | undefined)
   return {
     label: text(input.label, defaults.label),
     composerTab: flag(input.composerTab, defaults.composerTab),
+    subagentsTab: flag(input.subagentsTab, defaults.subagentsTab),
     replaceBtw: flag(input.replaceBtw, defaults.replaceBtw),
     openOnCreate: flag(input.openOnCreate, defaults.openOnCreate),
     deleteUnused: flag(input.deleteUnused, defaults.deleteUnused),

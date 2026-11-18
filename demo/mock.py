@@ -7,6 +7,7 @@ sidechats) are skipped. Scenario kinds:
   quick       streams the reply
   read-slow   reads a file, then keeps streaming for a long time, so the session keeps running
   edit        edits a file (the sidechat asks for permission first), then replies
+  spawn       starts the scenario's subagents one tool call at a time, then replies
 Title requests get the scenario's title.
 """
 import json
@@ -19,7 +20,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LOG = HERE / "requests.log"
 lock = threading.Lock()
-INJECTED = ("<system-update>", "<fork-notice>", "The user brought back a sidechat")
+INJECTED = ("<system-update>", "<fork-notice>", "The user brought back a sidechat", "<subagent")
 
 
 def scenarios():
@@ -100,6 +101,13 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(body, tool=("read", {"path": scenario["path"]}))
                 return
             self.reply(body, text=scenario["reply"], slow=True)
+            return
+        if kind == "spawn":
+            started = sum(1 for message in messages if message.get("role") == "tool")
+            if started < len(scenario["subagents"]):
+                self.reply(body, tool=("subagent", scenario["subagents"][started]))
+                return
+            self.reply(body, text=scenario["reply"])
             return
         if kind == "edit" and not after_tool:
             self.reply(body, tool=("edit", scenario["edit"]))

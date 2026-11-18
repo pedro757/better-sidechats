@@ -75,6 +75,21 @@ These take keys OpenCode uses elsewhere:
 `ctrl+j` and `ctrl+.` need a terminal that reports them as such, with the kitty keyboard protocol (Ghostty, kitty,
 WezTerm, foot, recent Alacritty); elsewhere `ctrl+j` arrives as enter.
 
+## Subagents tab
+
+The composer's Subagents tab shows the model each subagent runs on, and its variant when one is selected, styled like
+the model under the prompt:
+
+![The Subagents tab](https://raw.githubusercontent.com/pedro757/better-sidechats/main/media/subagents.png)
+
+The model is the subagent session's own: the one it was started with (the subagent call's `model`, else the agent's
+configured model, else the main session's), and whatever it switches to later.
+
+Everything else works like OpenCode's tab: it lists the session's running subagents (`ctrl+a` shows the finished
+ones), `return` opens one, `ctrl+d` interrupts the selected one, and `up` on the first row closes the composer. The keys
+come from OpenCode's own `composer.subagent.*` keybinds, so changes to them in `cli.json` still apply.
+`subagentsTab: false` brings back OpenCode's list.
+
 ## Edits ask
 
 In a sidechat every edit (edit, write, patch) asks, even when your rules or an earlier "Always allow" allow it.
@@ -145,6 +160,7 @@ TUI options go in `~/.config/opencode/cli.json`; add an entry only to change the
       "options": {
         "label": "Sidechats",
         "composerTab": true,
+        "subagentsTab": true,
         "replaceBtw": true,
         "openOnCreate": true,
         "deleteUnused": true,
@@ -172,6 +188,7 @@ TUI options go in `~/.config/opencode/cli.json`; add an entry only to change the
 ```
 
 - `composerTab`: `false` leaves the composer alone; `/sidechats` still lists them.
+- `subagentsTab`: `false` keeps OpenCode's own Subagents list, without models.
 - `replaceBtw`: `false` keeps the built-in one-shot `/btw` and opens sidechats with `/side` only.
 - `openOnCreate`: `false` opens the sidechat in the background; find it in the tab.
 - `deleteUnused`: `false` keeps empty sidechats you leave.
@@ -208,14 +225,20 @@ The composer's own `←`/`→` have no command to call, so the [composer keys](#
 tab's label the way a mouse click does, and tell the showing tab by its bold label. `ctrl+k`/`ctrl+j` call the showing
 tab's own up and down commands, and `ctrl+l` its return command (`src/keys.ts`).
 
+OpenCode's Subagents rows have no room for a model column either, so the plugin draws that list itself
+(`src/subagents.tsx`): it registers its tab under OpenCode's ID, which keeps the tab's place and makes it the default as
+before, hides OpenCode's list each time the tab shows, and answers OpenCode's `composer.subagent.*` commands from a
+higher-priority layer, so their configured keys reach it.
+
 These are OpenCode internals and can change in any release. Every step checks what it finds; if a release breaks it,
-the Sidechats tab and the composer keys stop working and everything else, `/sidechats` included, keeps working. A plugin slot for composer tabs
+the Sidechats tab, the composer keys and the model column stop working and everything else, `/sidechats` included,
+keeps working. A plugin slot for composer tabs
 upstream would make this unnecessary.
 
 ## Development
 
-`bun test ./test` covers the sidechat marker, the bring-back transcript, the options, and finding and filling the
-composer with stand-in owner and renderable trees. The [demo/](demo) folder has the scripts that recorded the media.
+`bun test ./test` covers the sidechat marker, the bring-back transcript, the options, the Subagents rows (family tree,
+labels, model and variant), and finding, reading and filling the composer with stand-in owner and renderable trees. The [demo/](demo) folder has the scripts that recorded the media.
 
 Modules that import `solid-js` or `@opentui/*` at runtime are `.tsx`: in OpenCode 2.3.0 a `.ts` module of a local TUI
 plugin that imports `solid-js` fails to load with "Cannot find package 'solid-js'" (`src/state.tsx`). Type-only

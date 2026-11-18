@@ -14,6 +14,7 @@ import {
 import { DEFAULT_TITLE, type Sidechat } from "./meta"
 import type { Options } from "./options"
 import type { SidechatEntry, Sidechats } from "./state"
+import { SubagentsTab } from "./subagents"
 
 type Context = Plugin.Context
 
@@ -439,6 +440,9 @@ export function createUI(context: Context, store: Sidechats, options: Options) {
         <Banner sessionID={props.input.sessionID} />
         <Show when={options.composerTab}>
           <ComposerTab sessionID={() => props.input.sessionID} anchor={anchor} />
+        </Show>
+        <Show when={options.subagentsTab}>
+          <SubagentsTab context={context} sessionID={() => props.input.sessionID} anchor={anchor} />
         </Show>
       </box>
     )

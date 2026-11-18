@@ -85,6 +85,7 @@ interface NodeLike {
   readonly plainText?: unknown
   readonly attributes?: unknown
   readonly _mouseListeners?: Record<string, unknown>
+  visible?: boolean
   getChildren(): NodeLike[]
   insertBefore(node: unknown, anchor: unknown): unknown
 }
@@ -149,21 +150,47 @@ function click(node: NodeLike) {
  * it can't be found. The composer renders its header while closed too, so this works before it opens.
  */
 export function composerTabs(anchor: BaseRenderable, skip?: unknown): ComposerTabLabel[] | undefined {
+  const header = findHeader(anchor, skip)
+  if (!header) return
+  const labels = header.getChildren()[0]!
+  const items = isText(labels) ? [labels] : labels.getChildren()
+  return items.map((node) => ({
+    label: node.plainText as string,
+    active: typeof node.attributes === "number" && (node.attributes & BOLD) !== 0,
+    select: () => click(node),
+  }))
+}
+
+/** The nearest composer's header row, searching outward from `anchor`. */
+function findHeader(anchor: BaseRenderable, skip?: unknown): NodeLike | undefined {
   for (
     let scope = (anchor as unknown as NodeLike).parent, depth = 0;
     scope && depth < 6;
     scope = scope.parent, depth++
   ) {
     const header = findNode(scope, isHeader, skip)
-    if (!header) continue
-    const labels = header.getChildren()[0]!
-    const items = isText(labels) ? [labels] : labels.getChildren()
-    return items.map((node) => ({
-      label: node.plainText as string,
-      active: typeof node.attributes === "number" && (node.attributes & BOLD) !== 0,
-      select: () => click(node),
-    }))
+    if (header) return header
   }
+}
+
+/**
+ * Hides what OpenCode's own tabs draw in the composer's body: everything between its header and its footer hints
+ * except `keep`. Returns what it hid. A tab's body is drawn again each time the tab shows, so call it then.
+ */
+export function hideTabBodies(anchor: BaseRenderable, keep: readonly BaseRenderable[]): BaseRenderable[] {
+  const header = findHeader(anchor, undefined)
+  const body = header?.parent
+  if (!header || !body || body.isDestroyed) return []
+  const children = body.getChildren()
+  const footer = children[children.length - 1]
+  const hidden: BaseRenderable[] = []
+  for (const child of children) {
+    if (child === header || child === footer || keep.includes(child as unknown as BaseRenderable)) continue
+    if (child.visible === false || child.isDestroyed) continue
+    child.visible = false
+    hidden.push(child as unknown as BaseRenderable)
+  }
+  return hidden
 }
 
 function findText(root: NodeLike, text: string, skip: unknown, depth = 0): NodeLike | undefined {
@@ -205,7 +232,7 @@ export function placeInComposer(anchor: BaseRenderable, panel: BaseRenderable, l
   const index = children.indexOf(header)
   const next = children[index + 1]
   if (index < 0 || !next) return false
-  if (node.parent === body && children[index + 1] === node) return true
+  if (node.parent === body) return true
   if (node.parent) return false
   body.insertBefore(panel, next)
   return node.parent === body
