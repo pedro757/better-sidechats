@@ -4,6 +4,7 @@ import { Plugin } from "@opencode/plugin/tui"
 import type { KeymapCommand } from "@opencode/plugin/tui/context"
 import { DEFAULT_TITLE } from "./src/meta"
 import { bindOf, parseOptions } from "./src/options"
+import { composerKeys } from "./src/keys"
 import { createSidechats } from "./src/state"
 import { createUI } from "./src/ui"
 
@@ -141,6 +142,10 @@ export default Plugin.define({
       priority: 1,
       commands: commands(),
     }))
+
+    const keys = composerKeys({ context, options, anchor: ui.composerAnchor, sessionID: current })
+    context.keymap.layer(keys.global)
+    context.keymap.layer(keys.composer)
 
     // Sidechats are out of the session list, so say so when one you are not looking at waits on you.
     const notify = async (sessionID: string, title: string) => {

@@ -83,8 +83,87 @@ interface NodeLike {
   readonly parent: NodeLike | null
   readonly isDestroyed?: boolean
   readonly plainText?: unknown
+  readonly attributes?: unknown
+  readonly _mouseListeners?: Record<string, unknown>
   getChildren(): NodeLike[]
   insertBefore(node: unknown, anchor: unknown): unknown
+}
+
+/** TextAttributes.BOLD in OpenTUI: the composer draws the selected tab's label bold. */
+const BOLD = 1
+
+export interface ComposerTabLabel {
+  readonly label: string
+  /** Whether the composer shows this tab. */
+  readonly active: boolean
+  /** Shows this tab, as clicking its label does. */
+  select(): boolean
+}
+
+const isText = (node: NodeLike) => typeof node.plainText === "string"
+
+/**
+ * The composer's header row: the tab labels (one text per tab, or a single text when there is one tab), then `esc`.
+ * Nodes inside `skip` are not searched.
+ */
+function isHeader(node: NodeLike) {
+  const children = node.getChildren?.() ?? []
+  if (children.length !== 2 || children[1]!.plainText !== "esc") return false
+  const labels = children[0]!
+  if (isText(labels)) return true
+  const items = labels.getChildren?.() ?? []
+  return items.length > 1 && items.every(isText)
+}
+
+function findNode(root: NodeLike, match: (node: NodeLike) => boolean, skip: unknown, depth = 0): NodeLike | undefined {
+  if (depth > 40 || root === skip) return
+  if (match(root)) return root
+  for (const child of root.getChildren?.() ?? []) {
+    const found = findNode(child, match, skip, depth + 1)
+    if (found) return found
+  }
+}
+
+function click(node: NodeLike) {
+  const handler = node._mouseListeners?.up
+  if (typeof handler !== "function") return false
+  const event = {
+    type: "up",
+    button: 0,
+    x: 0,
+    y: 0,
+    modifiers: { shift: false, alt: false, ctrl: false },
+    target: node,
+    currentTarget: node,
+    propagationStopped: false,
+    defaultPrevented: false,
+    stopPropagation() {},
+    preventDefault() {},
+  }
+  handler.call(node, event)
+  return true
+}
+
+/**
+ * The tabs of the composer next to `anchor` (a node of the `session.composer.top` slot), in order, or undefined when
+ * it can't be found. The composer renders its header while closed too, so this works before it opens.
+ */
+export function composerTabs(anchor: BaseRenderable, skip?: unknown): ComposerTabLabel[] | undefined {
+  for (
+    let scope = (anchor as unknown as NodeLike).parent, depth = 0;
+    scope && depth < 6;
+    scope = scope.parent, depth++
+  ) {
+    const header = findNode(scope, isHeader, skip)
+    if (!header) continue
+    const labels = header.getChildren()[0]!
+    const items = isText(labels) ? [labels] : labels.getChildren()
+    return items.map((node) => ({
+      label: node.plainText as string,
+      active: typeof node.attributes === "number" && (node.attributes & BOLD) !== 0,
+      select: () => click(node),
+    }))
+  }
 }
 
 function findText(root: NodeLike, text: string, skip: unknown, depth = 0): NodeLike | undefined {

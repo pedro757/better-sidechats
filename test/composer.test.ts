@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { findComposer, isLastTab, placeInComposer } from "../src/composer"
+import { composerTabs, findComposer, isLastTab, placeInComposer } from "../src/composer"
 
 // Stand-ins for Solid owners: `owned` children, and `context` inherited by every descendant of a provider.
 interface FakeOwner {
@@ -57,6 +57,8 @@ class Node {
   parent: Node | null = null
   children: Node[] = []
   isDestroyed = false
+  attributes = 0
+  _mouseListeners: Record<string, (event: unknown) => void> = {}
   constructor(readonly plainText?: string) {}
   getChildren() {
     return [...this.children]
@@ -118,5 +120,41 @@ describe("placeInComposer", () => {
   test("fails until the tab label is rendered", () => {
     const { anchor } = composerTree()
     expect(placeInComposer(anchor as never, new Node() as never, "Elsewhere")).toBe(false)
+  })
+})
+
+describe("composerTabs", () => {
+  test("lists the tabs in order and which one shows", () => {
+    const { anchor, labels } = composerTree()
+    labels.children[1]!.attributes = 1
+    expect(composerTabs(anchor as never)?.map((tab) => [tab.label, tab.active])).toEqual([
+      ["Subagents", false],
+      ["Shell", true],
+      ["Sidechats", false],
+    ])
+  })
+
+  test("select runs the label's click handler", () => {
+    const { anchor, labels } = composerTree()
+    const clicked: string[] = []
+    labels.children[2]!._mouseListeners.up = () => clicked.push("Sidechats")
+    expect(composerTabs(anchor as never)![2]!.select()).toBe(true)
+    expect(clicked).toEqual(["Sidechats"])
+    expect(composerTabs(anchor as never)![0]!.select()).toBe(false)
+  })
+
+  test("one tab: a single label", () => {
+    const host = new Node()
+    const anchor = new Node()
+    const header = new Node().add(new Node("Subagents")).add(new Node("esc"))
+    host.add(anchor).add(new Node().add(header))
+    expect(composerTabs(anchor as never)?.map((tab) => tab.label)).toEqual(["Subagents"])
+  })
+
+  test("other rows that end in esc are not the header", () => {
+    const host = new Node()
+    const anchor = new Node()
+    host.add(anchor).add(new Node().add(new Node().add(new Node("x"))).add(new Node("esc")))
+    expect(composerTabs(anchor as never)).toBeUndefined()
   })
 })

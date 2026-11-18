@@ -47,9 +47,7 @@ Sleep 4.5s
 Ctrl+X
 Type "p"
 Sleep 2.5s
-Down
-Sleep 1s
-Left
+Ctrl+B
 Sleep 3s
 Screenshot {out}/tab.png
 Sleep 1s
@@ -59,17 +57,13 @@ Sleep 1.5s
     # Open a sidechat from the tab; inside it the tab lists the main session first.
     "tab": ("default", """
 Sleep 1.5s
-Down
-Sleep 1s
-Left
+Ctrl+B
 Sleep 2s
 Down
 Sleep 1s
 Enter
 Sleep 3s
-Down
-Sleep 1s
-Left
+Ctrl+B
 Sleep 3s
 Screenshot {out}/tab-sidechat.png
 Up
@@ -82,11 +76,9 @@ Sleep 3s
     # Bring back, then the main session uses it with the next message.
     "bring-back": ("default", """
 Sleep 1.5s
-Down
-Sleep 1s
-Left
-Sleep 2s
 Ctrl+B
+Sleep 2s
+Ctrl+R
 Sleep 3s
 Escape
 Sleep 2s
@@ -98,9 +90,7 @@ Sleep 6s
     # An edit in a sidechat asks first.
     "edit": ("default", """
 Sleep 1.5s
-Down
-Sleep 1s
-Left
+Ctrl+B
 Sleep 2s
 Enter
 Sleep 3s
@@ -116,9 +106,7 @@ Sleep 4s
     # A new sidechat left empty goes away, delete one, the session list without them, /sidechats.
     "manage": ("default", """
 Sleep 1.5s
-Down
-Sleep 1s
-Left
+Ctrl+B
 Sleep 1.5s
 Down 2
 Sleep 1.2s
@@ -127,9 +115,7 @@ Sleep 3s
 Ctrl+X
 Type "p"
 Sleep 2s
-Down
-Sleep 1s
-Left
+Ctrl+B
 Sleep 2s
 Down
 Sleep 1s

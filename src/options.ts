@@ -10,6 +10,19 @@ export interface Keybinds {
   readonly tabBringBack: string
   /** Sidechats tab: delete the selected sidechat (press twice). */
   readonly tabDelete: string
+  /** In a session: open or close the composer (the Subagents / Shell / Terminals / Sidechats menu). */
+  readonly openComposer: string
+  /** In a session: open the composer on a tab, or close it when that tab is showing. */
+  readonly openSubagents: string
+  readonly openShell: string
+  readonly openTerminals: string
+  readonly openSidechats: string
+  /** In the composer: previous and next tab, like ← and →. Comma-separated for several keys. */
+  readonly composerLeft: string
+  readonly composerRight: string
+  /** In the composer: previous and next row of the tab, like ↑ and ↓. */
+  readonly composerUp: string
+  readonly composerDown: string
 }
 
 export interface Options {
@@ -44,8 +57,17 @@ const defaults: Options = {
   keybinds: {
     parent: "<leader>p",
     bringBack: "none",
-    tabBringBack: "ctrl+b",
+    tabBringBack: "ctrl+r",
     tabDelete: "ctrl+d",
+    openComposer: "none",
+    openSubagents: "none",
+    openShell: "ctrl+.",
+    openTerminals: "ctrl+t",
+    openSidechats: "ctrl+b",
+    composerLeft: "ctrl+h,shift+tab",
+    composerRight: "ctrl+l,tab",
+    composerUp: "ctrl+k",
+    composerDown: "ctrl+j",
   },
 }
 
@@ -66,12 +88,9 @@ export function parseOptions(raw: Readonly<Record<string, unknown>> | undefined)
     deleteUnused: flag(input.deleteUnused, defaults.deleteUnused),
     notify: flag(input.notify, defaults.notify),
     ask,
-    keybinds: {
-      parent: text(keys.parent, defaults.keybinds.parent),
-      bringBack: text(keys.bringBack, defaults.keybinds.bringBack),
-      tabBringBack: text(keys.tabBringBack, defaults.keybinds.tabBringBack),
-      tabDelete: text(keys.tabDelete, defaults.keybinds.tabDelete),
-    },
+    keybinds: Object.fromEntries(
+      Object.entries(defaults.keybinds).map(([name, fallback]) => [name, text(keys[name], fallback)]),
+    ) as unknown as Keybinds,
   }
 }
 

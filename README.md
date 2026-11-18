@@ -16,7 +16,7 @@ find them in a **Sidechats** tab of the composer, the Subagents / Shell / Termin
 | ----------------------------------- | ----------------------------------------------------------------------------------------- |
 | `/btw <question>` (or `/side`)      | Opens a sidechat of this session, asks the question there and shows the answer as it streams |
 | `/btw` with no question             | Opens an empty sidechat; its first message names it                                       |
-| `down` on an empty prompt, then `←` | The composer, on its last tab: **Sidechats**                                               |
+| `ctrl+b`                            | The composer (the submenu under the prompt) on its **Sidechats** tab; again to close it    |
 | `<leader>p` in a sidechat           | Back to the main session                                                                  |
 | `/sidechats`                        | The same list as a dialog                                                                 |
 
@@ -31,11 +31,11 @@ session. Above its prompt a line says whose sidechat it is; click it or press `<
 
 | Key                  | In the tab                                                                     |
 | -------------------- | ------------------------------------------------------------------------------ |
-| `↑` / `↓`            | Move. `↑` on the first row closes the composer, like the other tabs             |
+| `↑` / `↓`, `ctrl+k` / `ctrl+j` | Move. Up on the first row closes the composer, like the other tabs   |
 | `return`             | Open the sidechat or the main session; on `+ New sidechat`, open a new one     |
-| `ctrl+b`             | Bring the sidechat back to the main session                                    |
+| `ctrl+r`             | Bring the sidechat back to the main session                                    |
 | `ctrl+d` (twice)     | Delete the sidechat                                                            |
-| `←` / `→`, `esc`     | Other tabs, close (the composer's own keys)                                    |
+| `←` / `→`, `ctrl+h` / `ctrl+l`, `shift+tab` / `tab`, `esc` | Other tabs, close                       |
 
 Rows show `Needs you` (a permission or question is waiting), `Running`, `Brought back`, or how long ago the sidechat
 was last active. Inside a sidechat the tab lists its main session first and marks the sidechat you are in.
@@ -46,6 +46,33 @@ was last active. Inside a sidechat the tab lists its main session first and mark
 
 The prompt footer of the main session shows `! 1 sidechat needs you` or `2 sidechats running`, and a toast tells you
 when a sidechat you are not looking at asks for a permission or an answer, with a link to open it.
+
+## Composer keys
+
+The composer gets ctrl keys for every tab, and vim-style keys inside it. They work from the prompt and inside the
+composer, in every session:
+
+| Key                 | What it does                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------- |
+| `ctrl+b`            | Open the composer on **Sidechats**, or switch to it; close it when Sidechats is showing    |
+| `ctrl+.`            | The same for **Shell**                                                                    |
+| `ctrl+t`            | The same for **Terminals** (where OpenCode has terminals)                                 |
+| `ctrl+h` / `ctrl+l`, `shift+tab` / `tab` | In the composer: previous / next tab, like `←` / `→`                 |
+| `ctrl+k` / `ctrl+j` | In the composer: up / down in any tab, like `↑` / `↓`                                     |
+
+`down` on an empty prompt still opens the composer on Subagents. `openSubagents` and `openComposer` (open or close on
+the default tab) have no key until you set one; see [Options](#options).
+
+These take keys OpenCode uses elsewhere:
+
+- `ctrl+b` is "Background blocking tools". While a shell command runs and OpenCode shows "Press ctrl+b to move running
+  work to the background", `ctrl+b` still does that; otherwise it opens Sidechats. In OpenCode's default keys `ctrl+b`
+  also moves the prompt's cursor left.
+- `ctrl+.` is redo in the prompt (`super+shift+z` still redoes).
+- `ctrl+t` cycles the model variant in OpenCode's default keys.
+
+`ctrl+h`, `ctrl+j` and `ctrl+.` need a terminal that reports them as such, with the kitty keyboard protocol (Ghostty,
+kitty, WezTerm, foot, recent Alacritty); elsewhere `ctrl+h` arrives as backspace and `ctrl+j` as enter.
 
 ## Edits ask
 
@@ -124,8 +151,17 @@ TUI options go in `~/.config/opencode/cli.json`; add an entry only to change the
         "keybinds": {
           "parent": "<leader>p",
           "bringBack": "none",
-          "tabBringBack": "ctrl+b",
-          "tabDelete": "ctrl+d"
+          "tabBringBack": "ctrl+r",
+          "tabDelete": "ctrl+d",
+          "openComposer": "none",
+          "openSubagents": "none",
+          "openShell": "ctrl+.",
+          "openTerminals": "ctrl+t",
+          "openSidechats": "ctrl+b",
+          "composerLeft": "ctrl+h,shift+tab",
+          "composerRight": "ctrl+l,tab",
+          "composerUp": "ctrl+k",
+          "composerDown": "ctrl+j"
         }
       }
     }
@@ -140,7 +176,10 @@ TUI options go in `~/.config/opencode/cli.json`; add an entry only to change the
 - `notify`: toast when a sidechat you are not looking at waits on you.
 - `keybinds.parent` and `keybinds.bringBack` are global (`bringBack` has no default key; it is in the command palette as
   "Bring sidechat back"). `tabBringBack` and `tabDelete` work in the Sidechats tab and the `/sidechats` dialog.
-  `"none"` turns a key off.
+- `openComposer`, `openSubagents`, `openShell`, `openTerminals` and `openSidechats` work in any session, from the
+  prompt or the composer; `composerLeft`, `composerRight`, `composerUp` and `composerDown` inside the composer. See
+  [Composer keys](#composer-keys).
+- A key can be several, comma-separated (`"ctrl+b,<leader>s"`). `"none"` turns a key off.
 
 The server part reads `ask` from its entry in `~/.config/opencode/opencode.json(c)`: the permission actions that always
 ask in a sidechat. The default is `["edit"]`.
@@ -162,8 +201,12 @@ owner tree from there, and registers a tab like the built-in ones do, so the com
 with `←`/`→` and shows its footer hints. It then moves the tab's list into the composer's box, after the tab labels,
 and keeps the tab last when a later tab (Terminals) registers after it. See `src/composer.ts`.
 
+The composer's own `←`/`→` have no command to call, so the [composer keys](#composer-keys) switch tabs by selecting a
+tab's label the way a mouse click does, and tell the showing tab by its bold label. `ctrl+k`/`ctrl+j` call the showing
+tab's own up and down commands (`src/keys.ts`).
+
 These are OpenCode internals and can change in any release. Every step checks what it finds; if a release breaks it,
-the Sidechats tab is missing and everything else, `/sidechats` included, keeps working. A plugin slot for composer tabs
+the Sidechats tab and the composer keys stop working and everything else, `/sidechats` included, keeps working. A plugin slot for composer tabs
 upstream would make this unnecessary.
 
 ## Development

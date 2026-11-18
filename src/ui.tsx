@@ -3,7 +3,14 @@
 import type { Plugin } from "@opencode/plugin/tui"
 import { TextAttributes, type BaseRenderable, type ScrollBoxRenderable } from "@opentui/core"
 import { createEffect, createMemo, createSignal, For, getOwner, on, onCleanup, onMount, Show } from "solid-js"
-import { findComposer, isLastTab, placeInComposer, removeFromComposer, type ComposerApi } from "./composer"
+import {
+  composerTabs,
+  findComposer,
+  isLastTab,
+  placeInComposer,
+  removeFromComposer,
+  type ComposerApi,
+} from "./composer"
 import { DEFAULT_TITLE, type Sidechat } from "./meta"
 import type { Options } from "./options"
 import type { SidechatEntry, Sidechats } from "./state"
@@ -345,12 +352,26 @@ export function createUI(context: Context, store: Sidechats, options: Options) {
       unregister?.()
       unregister = composer.register({ id: TAB_ID, label: options.label, hints })
     }
-    // Registering again moves the tab to the end, after a tab that registered later than it did.
+    // Registering again moves the tab to the end, after a tab that registered later than it did. The composer then
+    // goes back to its default tab, so show the one that was showing.
     const keepLast = () => {
       const composer = api()
       const anchor = props.anchor()
       if (!composer || !anchor || isLastTab(anchor, panel, options.label) !== false) return
+      const showing = composerTabs(anchor, panel)?.find((tab) => tab.active)?.label
       register(composer)
+      if (!showing) return
+      // Our new label has no text until it is drawn, so look a few times.
+      const restore = (attempt: number) =>
+        setTimeout(
+          () => {
+            const tab = composerTabs(anchor, panel)?.find((item) => item.label === showing)
+            if (tab && !tab.active) tab.select()
+            if (!tab && attempt < 8) restore(attempt + 1)
+          },
+          attempt === 0 ? 0 : 25,
+        )
+      restore(0)
     }
     onMount(() => {
       let attempts = 0
@@ -398,11 +419,23 @@ export function createUI(context: Context, store: Sidechats, options: Options) {
     return null
   }
 
+  // The newest session's slot, for the composer keys (src/keys.ts).
+  const [composerAnchor, setComposerAnchor] = createSignal<BaseRenderable>()
+
   /** Everything this plugin puts above the composer. Its box anchors the search for the composer. */
   function ComposerTop(props: { readonly input: { readonly sessionID: string } }) {
     const [anchor, setAnchor] = createSignal<BaseRenderable>()
+    onCleanup(() => {
+      if (composerAnchor() === anchor()) setComposerAnchor(undefined)
+    })
     return (
-      <box ref={(node: BaseRenderable) => setAnchor(node)} flexShrink={0}>
+      <box
+        ref={(node: BaseRenderable) => {
+          setAnchor(node)
+          setComposerAnchor(node)
+        }}
+        flexShrink={0}
+      >
         <Banner sessionID={props.input.sessionID} />
         <Show when={options.composerTab}>
           <ComposerTab sessionID={() => props.input.sessionID} anchor={anchor} />
@@ -519,5 +552,5 @@ export function createUI(context: Context, store: Sidechats, options: Options) {
     if (value !== root) context.ui.router.navigate({ type: "session", sessionID: value })
   }
 
-  return { ComposerTop, FooterStatus, openDialog, newSidechat, bringBack, remove }
+  return { ComposerTop, FooterStatus, openDialog, newSidechat, bringBack, remove, composerAnchor }
 }
