@@ -8,6 +8,9 @@ test("defaults", () => {
   expect(options.ask).toEqual(["edit"])
   expect(options.keybinds.parent).toBe("<leader>p")
   expect(options.keybinds.tabDelete).toBe("ctrl+d")
+  expect(options.keybinds.composerLeft).toBe("shift+tab")
+  expect(options.keybinds.composerRight).toBe("tab")
+  expect(options.keybinds.composerSelect).toBe("ctrl+l")
 })
 
 test("overrides, ignoring values of the wrong type", () => {

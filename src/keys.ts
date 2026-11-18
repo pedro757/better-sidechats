@@ -1,6 +1,6 @@
 // Keys for the session composer (the Subagents / Shell / Terminals / Sidechats menu): open it on a tab from anywhere in
-// a session, and ctrl+h/j/k/l inside it. The composer's own ←/→ have no command ID, so tabs switch by selecting their
-// label, the way a mouse click does; ↑/↓ dispatch the active tab's own commands.
+// a session, and tab/shift+tab, ctrl+j/k and ctrl+l inside it. The composer's own ←/→ have no command ID, so tabs
+// switch by selecting their label, the way a mouse click does; ↑/↓ and return dispatch the active tab's own commands.
 import type { Plugin } from "@opencode/plugin/tui"
 import type { KeymapCommand, KeymapLayer } from "@opencode/plugin/tui/context"
 import type { BaseRenderable } from "@opentui/core"
@@ -11,11 +11,23 @@ type Context = Plugin.Context
 
 export type TabName = "subagents" | "shell" | "terminals" | "sidechats"
 
-/** The built-in tabs' labels and their ↑/↓ commands, as OpenCode 2.3.0 registers them. */
-const BUILTIN: Record<Exclude<TabName, "sidechats">, { label: string; up: string; down: string }> = {
-  subagents: { label: "Subagents", up: "composer.subagent.up", down: "composer.subagent.down" },
-  shell: { label: "Shell", up: "composer.shell.up", down: "composer.shell.down" },
-  terminals: { label: "Terminals", up: "composer.terminal.up", down: "composer.terminal.down" },
+type RowCommand = "up" | "down" | "select"
+
+/** The built-in tabs' labels and their ↑, ↓ and return commands, as OpenCode 2.3.0 registers them. */
+const BUILTIN: Record<Exclude<TabName, "sidechats">, { label: string } & Record<RowCommand, string>> = {
+  subagents: {
+    label: "Subagents",
+    up: "composer.subagent.up",
+    down: "composer.subagent.down",
+    select: "composer.subagent.select",
+  },
+  shell: { label: "Shell", up: "composer.shell.up", down: "composer.shell.down", select: "composer.shell.select" },
+  terminals: {
+    label: "Terminals",
+    up: "composer.terminal.up",
+    down: "composer.terminal.down",
+    select: "composer.terminal.select",
+  },
 }
 
 export interface ComposerKeysInput {
@@ -104,11 +116,12 @@ export function composerKeys(input: ComposerKeysInput) {
     list[(index + direction + list.length) % list.length]!.select()
   }
 
-  const move = (direction: "up" | "down"): void | false => {
+  /** Runs the showing tab's own ↑, ↓ or return. */
+  const row = (command: RowCommand): void | false => {
     const active = tabs()?.find((item: ComposerTabLabel) => item.active)
     const tab = active ? tabOf(active.label) : undefined
     if (!tab) return false
-    context.keymap.dispatch(tab === "sidechats" ? `sidechats.composer.${direction}` : BUILTIN[tab][direction])
+    context.keymap.dispatch(tab === "sidechats" ? `sidechats.composer.${command}` : BUILTIN[tab][command])
   }
 
   const inSession = () => context.ui.router.current().type === "session"
@@ -169,14 +182,21 @@ export function composerKeys(input: ComposerKeysInput) {
         title: "Previous row",
         group: "Composer",
         bind: bindOf(keys.composerUp),
-        run: () => move("up"),
+        run: () => row("up"),
       },
       {
         id: "sidechats.composer.next",
         title: "Next row",
         group: "Composer",
         bind: bindOf(keys.composerDown),
-        run: () => move("down"),
+        run: () => row("down"),
+      },
+      {
+        id: "sidechats.composer.choose",
+        title: "Select the row",
+        group: "Composer",
+        bind: bindOf(keys.composerSelect),
+        run: () => row("select"),
       },
     ],
   })

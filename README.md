@@ -32,10 +32,10 @@ session. Above its prompt a line says whose sidechat it is; click it or press `<
 | Key                  | In the tab                                                                     |
 | -------------------- | ------------------------------------------------------------------------------ |
 | `↑` / `↓`, `ctrl+k` / `ctrl+j` | Move. Up on the first row closes the composer, like the other tabs   |
-| `return`             | Open the sidechat or the main session; on `+ New sidechat`, open a new one     |
+| `return`, `ctrl+l`   | Open the sidechat or the main session; on `+ New sidechat`, open a new one     |
 | `ctrl+r`             | Bring the sidechat back to the main session                                    |
 | `ctrl+d` (twice)     | Delete the sidechat                                                            |
-| `←` / `→`, `ctrl+h` / `ctrl+l`, `shift+tab` / `tab`, `esc` | Other tabs, close                       |
+| `←` / `→`, `shift+tab` / `tab`, `esc` | Other tabs, close                                             |
 
 Rows show `Needs you` (a permission or question is waiting), `Running`, `Brought back`, or how long ago the sidechat
 was last active. Inside a sidechat the tab lists its main session first and marks the sidechat you are in.
@@ -57,8 +57,9 @@ composer, in every session:
 | `ctrl+b`            | Open the composer on **Sidechats**, or switch to it; close it when Sidechats is showing    |
 | `ctrl+.`            | The same for **Shell**                                                                    |
 | `ctrl+t`            | The same for **Terminals** (where OpenCode has terminals)                                 |
-| `ctrl+h` / `ctrl+l`, `shift+tab` / `tab` | In the composer: previous / next tab, like `←` / `→`                 |
+| `shift+tab` / `tab` | In the composer: previous / next tab, like `←` / `→`                                      |
 | `ctrl+k` / `ctrl+j` | In the composer: up / down in any tab, like `↑` / `↓`                                     |
+| `ctrl+l`            | In the composer: select the row, like `return`                                            |
 
 `down` on an empty prompt still opens the composer on Subagents. `openSubagents` and `openComposer` (open or close on
 the default tab) have no key until you set one; see [Options](#options).
@@ -71,8 +72,8 @@ These take keys OpenCode uses elsewhere:
 - `ctrl+.` is redo in the prompt (`super+shift+z` still redoes).
 - `ctrl+t` cycles the model variant in OpenCode's default keys.
 
-`ctrl+h`, `ctrl+j` and `ctrl+.` need a terminal that reports them as such, with the kitty keyboard protocol (Ghostty,
-kitty, WezTerm, foot, recent Alacritty); elsewhere `ctrl+h` arrives as backspace and `ctrl+j` as enter.
+`ctrl+j` and `ctrl+.` need a terminal that reports them as such, with the kitty keyboard protocol (Ghostty, kitty,
+WezTerm, foot, recent Alacritty); elsewhere `ctrl+j` arrives as enter.
 
 ## Edits ask
 
@@ -158,10 +159,11 @@ TUI options go in `~/.config/opencode/cli.json`; add an entry only to change the
           "openShell": "ctrl+.",
           "openTerminals": "ctrl+t",
           "openSidechats": "ctrl+b",
-          "composerLeft": "ctrl+h,shift+tab",
-          "composerRight": "ctrl+l,tab",
+          "composerLeft": "shift+tab",
+          "composerRight": "tab",
           "composerUp": "ctrl+k",
-          "composerDown": "ctrl+j"
+          "composerDown": "ctrl+j",
+          "composerSelect": "ctrl+l"
         }
       }
     }
@@ -177,7 +179,8 @@ TUI options go in `~/.config/opencode/cli.json`; add an entry only to change the
 - `keybinds.parent` and `keybinds.bringBack` are global (`bringBack` has no default key; it is in the command palette as
   "Bring sidechat back"). `tabBringBack` and `tabDelete` work in the Sidechats tab and the `/sidechats` dialog.
 - `openComposer`, `openSubagents`, `openShell`, `openTerminals` and `openSidechats` work in any session, from the
-  prompt or the composer; `composerLeft`, `composerRight`, `composerUp` and `composerDown` inside the composer. See
+  prompt or the composer; `composerLeft`, `composerRight`, `composerUp`, `composerDown` and `composerSelect` inside
+  the composer. See
   [Composer keys](#composer-keys).
 - A key can be several, comma-separated (`"ctrl+b,<leader>s"`). `"none"` turns a key off.
 
@@ -203,7 +206,7 @@ and keeps the tab last when a later tab (Terminals) registers after it. See `src
 
 The composer's own `←`/`→` have no command to call, so the [composer keys](#composer-keys) switch tabs by selecting a
 tab's label the way a mouse click does, and tell the showing tab by its bold label. `ctrl+k`/`ctrl+j` call the showing
-tab's own up and down commands (`src/keys.ts`).
+tab's own up and down commands, and `ctrl+l` its return command (`src/keys.ts`).
 
 These are OpenCode internals and can change in any release. Every step checks what it finds; if a release breaks it,
 the Sidechats tab and the composer keys stop working and everything else, `/sidechats` included, keeps working. A plugin slot for composer tabs

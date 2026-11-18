@@ -23,6 +23,8 @@ export interface Keybinds {
   /** In the composer: previous and next row of the tab, like ↑ and ↓. */
   readonly composerUp: string
   readonly composerDown: string
+  /** In the composer: select the row, like return. */
+  readonly composerSelect: string
 }
 
 export interface Options {
@@ -64,10 +66,11 @@ const defaults: Options = {
     openShell: "ctrl+.",
     openTerminals: "ctrl+t",
     openSidechats: "ctrl+b",
-    composerLeft: "ctrl+h,shift+tab",
-    composerRight: "ctrl+l,tab",
+    composerLeft: "shift+tab",
+    composerRight: "tab",
     composerUp: "ctrl+k",
     composerDown: "ctrl+j",
+    composerSelect: "ctrl+l",
   },
 }
 
